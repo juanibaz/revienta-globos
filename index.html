@@ -14,11 +14,16 @@
   }
   @media (max-height: 500px) { /* teléfono en horizontal: letras más pequeñas */
     .hud { font-size: 24px !important; } .aviso { font-size: 40px !important; }
-    #finTitulo { font-size: 40px !important; } #finPuntos { font-size: 28px !important; } #ayuda { display: none; }
+    #finTitulo { font-size: 40px !important; } #finPuntos { font-size: 28px !important; } #ayuda { display: none; } #pausado b { font-size: 44px; }
   }
   .hud { position: fixed; top: 16px; color: #fff; font-size: 36px; font-weight: bold; text-shadow: 0 2px 4px #0008; pointer-events: none; }
   #izquierda { left: 24px; }
   #derecha { right: 24px; text-align: right; }
+  #botonPausa { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 7; width: 52px; height: 52px; border-radius: 50%; border: 3px solid #fff; background: #0006; color: #fff; font-size: 22px; cursor: pointer; }
+  #botonPausa:focus-visible { outline: 3px solid #ffeb3b; }
+  #pausado { position: fixed; inset: 0; z-index: 8; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: #000a; color: #fff; font-size: 20px; text-align: center; cursor: pointer; }
+  #pausado.ver { display: flex; }
+  #pausado b { font-size: 72px; }
   #susto { position: fixed; inset: 0; z-index: 10; display: none; flex-direction: column; align-items: center; justify-content: center; background: #000; pointer-events: none; }
   #susto.ver { display: flex; animation: temblar 0.08s infinite; }
   #susto .num { font-size: min(45vh, 40vw); line-height: 1; font-weight: 900; color: #ffeb3b; text-shadow: 0 0 40px #f00, 0 0 80px #f00; animation: zoom 0.25s ease-out; }
@@ -57,6 +62,8 @@
 <div id="combo" class="aviso"></div>
 <div id="mejora" class="aviso"></div>
 <div id="flash"></div>
+<button id="botonPausa" aria-label="Pausa">⏸</button>
+<div id="pausado"><b>⏸ PAUSA</b><div>Toca, haz clic o pulsa P para seguir</div></div>
 <div id="susto"><div class="num">6 7</div><div class="manos"><span>🫴</span><span>🫴</span></div></div>
 <div id="ayuda">Mueve el ratón para apuntar · Clic, ESPACIO o tocar la pantalla para disparar · ¡No revientes los globos 💀 ni ⚡!</div>
 <div id="fin"><div id="finTitulo"></div><div id="finPuntos"></div><div>Toca o haz clic para jugar otra vez</div></div>
@@ -117,6 +124,8 @@ const laton = new THREE.MeshStandardMaterial({ color: 0xd4a017, metalness: 1, ro
 const TAMANO = 0.5; // tamaño del arma (1 = grande)
 const arma = new THREE.Group();
 arma.position.y = 0.3; // altura suficiente para que la empuñadura no atraviese el suelo al girar
+arma.position.x = camera.left + 0.9; // ya en su sitio y tamaño desde el principio, aunque el juego empiece en pausa
+arma.scale.setScalar(TAMANO);
 scene.add(arma);
 const corredera = new THREE.Group(); // la parte de arriba que retrocede al disparar
 arma.add(corredera);
@@ -177,6 +186,7 @@ let tiempoJugado = 0;
 let vidas = VIDAS;
 let puntos = 0;
 let aturdido = 0; // segundos que quedan de aturdimiento
+let pausado = false; // pausa que pone el jugador
 let pausa = 0; // segundos que el juego se queda parado (durante el susto del 67)
 let susto67 = false; // el susto sale solo una vez por partida
 let combo = 0; // solo se pierde cuando fallan todas las balas de un disparo (o al reventar una bomba)
@@ -359,7 +369,7 @@ let t = 1; // progreso del retroceso: 0 = acaba de disparar, 1 = en reposo
 let angulo = 0; // hacia dónde apunta el arma (empieza mirando a la derecha)
 
 function disparar() {
-  if (!jugando || t < 0.5 || aturdido > 0 || pausa > 0) return;
+  if (!jugando || t < 0.5 || aturdido > 0 || pausa > 0 || pausado) return;
   t = 0;
   bang();
   const n = nivel + 1; // una bala más por cada nivel, en abanico
@@ -405,13 +415,24 @@ addEventListener('pointermove', apuntar);
 addEventListener('touchend', () => (audio ??= new AudioContext()).resume()); // el iPhone solo deja sonar tras tocar la pantalla
 addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); disparar(); }
+  if (e.code === 'KeyP' || e.code === 'Escape') pausar();
 });
 addEventListener('resize', ajustarCamara);
+
+function pausar(si = !pausado) {
+  if (!jugando) return;
+  pausado = si;
+  $('pausado').classList.toggle('ver', pausado);
+}
+$('botonPausa').addEventListener('click', e => { pausar(); e.currentTarget.blur(); }); // blur: que ESPACIO no vuelva a pulsar el botón
+$('pausado').addEventListener('click', () => pausar(false));
+document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(true); }); // si cambias de pestaña o de app, se pausa solo
 
 // --- bucle ---
 const reloj = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(reloj.getDelta(), 0.05);
+  if (pausado) { renderer.render(scene, camera); return; } // en pausa todo se queda quieto
   if (pausa > 0) { // durante el susto todo se queda quieto
     if ((pausa -= dt) <= 0) $('susto').classList.remove('ver');
     renderer.render(scene, camera);
