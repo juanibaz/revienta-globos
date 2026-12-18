@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Revienta globos</title>
-<meta name="claude:search" content="Juego de disparos en 2D hecho con figuras 3D: una pistola a la izquierda apunta con el ratón o tocando la pantalla y revienta globos de colores que suben desde el suelo, pasan la altura de la pistola y vuelven a bajar, sobre un fondo rojo. Al llegar a 67 puntos salta un susto con un 6 7 gigante. Hay combos, multiplicadores de puntos, mejoras del arma, globos bomba con calavera, globos flash con un rayo que ciegan y aturden, globos duros, vidas y una cuenta atrás de 60 segundos. Parecido a un juego de tiro al blanco o de feria.">
+<meta name="claude:search" content="Juego de disparos en 2D hecho con figuras 3D: una pistola a la izquierda apunta con el ratón o tocando la pantalla y revienta globos de colores que suben desde el suelo, pasan la altura de la pistola y vuelven a bajar, sobre un fondo rojo. Al llegar a 67 puntos salta un susto con un 6 7 gigante. Cada 600 puntos se pasa de nivel y cambia el color del fondo. Hay combos, multiplicadores de puntos, mejoras del arma, globos bomba con calavera, globos flash con un rayo que ciegan y aturden, globos duros, vidas y una cuenta atrás de 60 segundos. Parecido a un juego de tiro al blanco o de feria.">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #c62828; font-family: system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   canvas { cursor: crosshair; }
@@ -21,6 +21,11 @@
   #derecha { right: 24px; text-align: right; }
   #botonPausa { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 7; width: 52px; height: 52px; border-radius: 50%; border: 3px solid #fff; background: #0006; color: #fff; font-size: 22px; cursor: pointer; }
   #botonPausa:focus-visible { outline: 3px solid #ffeb3b; }
+  #mundo { font-size: 24px; }
+  #nivelNuevo { position: fixed; inset: 0; z-index: 9; display: none; flex-direction: column; align-items: center; justify-content: center; background: #000a; color: #ffeb3b; font-weight: 900; text-shadow: 0 4px 12px #000; pointer-events: none; }
+  #nivelNuevo.ver { display: flex; }
+  #nivelNuevo b { font-size: min(20vh, 16vw); animation: zoom 0.4s ease-out; }
+  #nivelNuevo div { font-size: 28px; color: #fff; }
   #pausado { position: fixed; inset: 0; z-index: 8; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: #000a; color: #fff; font-size: 20px; text-align: center; cursor: pointer; }
   #pausado.ver { display: flex; }
   #pausado b { font-size: 72px; }
@@ -57,7 +62,8 @@
 </script>
 </head>
 <body>
-<div id="izquierda" class="hud"><div id="vidas"></div><div id="tiempo"></div></div>
+<div id="izquierda" class="hud"><div id="vidas"></div><div id="tiempo"></div><div id="mundo">Nivel 1</div></div>
+<div id="nivelNuevo"><b></b><div>¡Vidas y tiempo recargados!</div></div>
 <div id="derecha" class="hud"><div id="puntos">Puntos: 0</div></div>
 <div id="combo" class="aviso"></div>
 <div id="mejora" class="aviso"></div>
@@ -78,6 +84,8 @@ const VIDAS = 5;            // globos que se pueden escapar
 const RADIO_GLOBO = 0.24;   // tamaño de los globos
 const CASTIGO_BOMBA = 10;   // puntos que quita un globo bomba
 const TIEMPO_ATURDIDO = 2.5; // segundos sin poder disparar tras reventar un globo flash ⚡
+const PUNTOS_NIVEL = 600;   // puntos para pasar de nivel
+const COLORES_FONDO = [0xc62828, 0xef6c00, 0xad1457, 0x00838f, 0x1a237e]; // rojo, naranja, rosa, turquesa, azul noche (luego se repiten); distintos del color que tiene el arma en cada nivel
 const LENTITUD_BAJADA = 0.5; // al bajar van a esta parte de su velocidad (0.5 = la mitad de rápido)
 
 // --- escena ---
@@ -189,13 +197,14 @@ let aturdido = 0; // segundos que quedan de aturdimiento
 let pausado = false; // pausa que pone el jugador
 let pausa = 0; // segundos que el juego se queda parado (durante el susto del 67)
 let susto67 = false; // el susto sale solo una vez por partida
+let mundo = 1; // nivel del juego: sube cada PUNTOS_NIVEL puntos
 let combo = 0; // solo se pierde cuando fallan todas las balas de un disparo (o al reventar una bomba)
 let nivel = 0; // nivel del arma: sube cada 500 puntos
 const COLORES_NIVEL = [0x2b2f33, 0x1565c0, 0x2e7d32, 0x6a1b9a, 0xffc107]; // gris, azul, verde, morado, dorado
 const NIVEL_MAX = COLORES_NIVEL.length - 1;
 
 // todo va más rápido con el tiempo: al final de la partida, 2 veces más rápido
-const rapidez = () => 1 + tiempoJugado / 60;
+const rapidez = () => (1 + tiempoJugado / 60) * (1 + (mundo - 1) * 0.25); // y cada nivel, un 25% más rápido
 const multiplicador = () => 2 ** Math.floor(combo / 10); // combo 10: x2, combo 20: x4, combo 30: x8...
 
 // --- pantalla ---
@@ -219,7 +228,7 @@ function terminar(motivo) {
   if (!jugando) return;
   jugando = false;
   $('finTitulo').textContent = motivo;
-  $('finPuntos').textContent = 'Puntos: ' + puntos;
+  $('finPuntos').textContent = 'Puntos: ' + puntos + ' · Nivel ' + mundo;
   $('fin').classList.add('ver');
   setTimeout(() => $('fin').addEventListener('click', () => location.reload()), 1000); // espera 1 s para no reiniciar sin querer
 }
@@ -236,14 +245,32 @@ function globoReventado(valor) {
   puntos += combo * multiplicador() * valor; // el combo x2 da 2 puntos, el x3 da 3... y cada 10 de combo, el doble
   actualizarMarcador();
   if (!susto67 && puntos >= 67) susto();
+  const nuevoMundo = Math.floor(puntos / PUNTOS_NIVEL) + 1;
+  if (nuevoMundo > mundo) subirNivel(nuevoMundo);
   if (combo >= 2) mostrarAviso('combo', '¡COMBO x' + combo + '!');
   if (combo % 10 === 0) mostrarAviso('mejora', '¡PUNTOS x' + multiplicador() + '!');
   const nuevoNivel = Math.min(Math.floor(puntos / 500), NIVEL_MAX);
   if (nuevoNivel > nivel) {
     nivel = nuevoNivel;
     metal.color.setHex(COLORES_NIVEL[nivel]);
-    mostrarAviso('mejora', '¡ARMA MEJORADA! Nivel ' + (nivel + 1));
+    mostrarAviso('mejora', '¡ARMA MEJORADA!');
   }
+}
+
+function subirNivel(n) {
+  mundo = n;
+  tiempoJugado = 0; // el reloj vuelve a empezar
+  vidas = VIDAS;
+  actualizarVidas();
+  for (const g of [...globos]) quitarGlobo(g); // empieza limpio
+  const color = COLORES_FONDO[(n - 1) % COLORES_FONDO.length];
+  scene.background.setHex(color);
+  document.body.style.background = '#' + color.toString(16).padStart(6, '0');
+  $('mundo').textContent = 'Nivel ' + n;
+  $('nivelNuevo').querySelector('b').textContent = '¡NIVEL ' + n + '!';
+  $('nivelNuevo').classList.add('ver');
+  pausa = 2;
+  bang(0.3, 6000);
 }
 
 function susto() { // el meme del 6 7, de sorpresa
@@ -360,7 +387,8 @@ function crearGlobo() {
 
 function quitarGlobo(g) {
   scene.remove(g);
-  globos.splice(globos.indexOf(g), 1);
+  const i = globos.indexOf(g);
+  if (i >= 0) globos.splice(i, 1); // puede que ya no esté (al subir de nivel se quitan todos)
 }
 
 // --- disparo ---
@@ -434,7 +462,7 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(reloj.getDelta(), 0.05);
   if (pausado) { renderer.render(scene, camera); return; } // en pausa todo se queda quieto
   if (pausa > 0) { // durante el susto todo se queda quieto
-    if ((pausa -= dt) <= 0) $('susto').classList.remove('ver');
+    if ((pausa -= dt) <= 0) { $('susto').classList.remove('ver'); $('nivelNuevo').classList.remove('ver'); }
     renderer.render(scene, camera);
     return;
   }
@@ -470,6 +498,7 @@ renderer.setAnimationLoop(() => {
     if ((siguienteGlobo -= dt) < 0) { crearGlobo(); siguienteGlobo = 0.8 / rapidez(); }
     const ahora = reloj.elapsedTime;
     for (const g of [...globos]) {
+      if (!g.parent) continue; // ya se quitó en este fotograma (al subir de nivel)
       const u = g.userData;
       const velocidad = u.movimiento === 'tirones' ? u.vel * (1 + 0.8 * Math.sin(ahora * 4 + u.fase)) : u.vel;
       g.position.y += (u.sentido > 0 ? velocidad : -velocidad * LENTITUD_BAJADA) * dt;
