@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Revienta globos</title>
-<meta name="claude:search" content="Juego de disparos en 2D hecho con figuras 3D: una pistola a la izquierda apunta con el ratón o tocando la pantalla y revienta globos de colores que suben desde el suelo, pasan la altura de la pistola y vuelven a bajar, sobre un fondo rojo. Al llegar a 67 puntos salta un susto con un 6 7 gigante. Cada 600 puntos se pasa de nivel y cambia el color del fondo. Hay combos, multiplicadores de puntos, mejoras del arma, globos bomba con calavera, globos flash con un rayo que ciegan la pantalla y congelan el juego un momento, globos duros, vidas y una cuenta atrás de 60 segundos. Parecido a un juego de tiro al blanco o de feria.">
+<meta name="claude:search" content="Juego de disparos en 2D hecho con figuras 3D: una pistola a la izquierda apunta con el ratón o tocando la pantalla y revienta globos de colores que suben desde el suelo, pasan la altura de la pistola y vuelven a bajar, sobre un fondo rojo. Al llegar a 67 puntos salta un susto con un 6 7 gigante, y a los 100 un dragón morado inventado ruge de sorpresa. Cada 600 puntos se pasa de nivel y cambia el color del fondo. Hay combos, multiplicadores de puntos, mejoras del arma, globos bomba con calavera, globos flash con un rayo que ciegan la pantalla y congelan el juego un momento, globos duros, vidas y una cuenta atrás de 60 segundos. Parecido a un juego de tiro al blanco o de feria.">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #c62828; font-family: system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   canvas { cursor: crosshair; }
@@ -39,7 +39,12 @@
   @keyframes zoom { from { transform: scale(4); } to { transform: scale(1); } }
   @keyframes mano { from { transform: translateY(-6vh); } to { transform: translateY(6vh); } }
   @keyframes mano2 { from { transform: scaleX(-1) translateY(6vh); } to { transform: scaleX(-1) translateY(-6vh); } }
-  @media (prefers-reduced-motion: reduce) { #susto.ver, #susto * { animation: none !important; } }
+  #dragon { position: fixed; inset: 0; z-index: 11; display: none; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(#5a0a00, #000); pointer-events: none; }
+  #dragon.ver { display: flex; animation: temblar 0.08s infinite; }
+  #dragon svg { width: min(90vw, 100vh); max-height: 72vh; animation: embestida 0.35s ease-out; }
+  #dragon b { font-size: min(13vh, 11vw); font-weight: 900; color: #ffb300; text-shadow: 0 0 30px #ff3d00; }
+  @keyframes embestida { from { transform: scale(0.1); } 70% { transform: scale(1.2); } to { transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { #susto.ver, #susto *, #dragon.ver, #dragon * { animation: none !important; } }
   #flash { position: fixed; inset: 0; z-index: 5; background: #fff; pointer-events: none; opacity: 0; }
   #flash.ver { animation: flash 2.5s ease-in; }
   @keyframes flash { 0%, 30% { opacity: 1; } 100% { opacity: 0; } }
@@ -70,6 +75,18 @@
 <div id="flash"></div>
 <button id="botonPausa" aria-label="Pausa">⏸</button>
 <div id="pausado"><b>⏸ PAUSA</b><div>Toca, haz clic o pulsa P para seguir</div></div>
+<div id="dragon"><svg viewBox="0 0 400 320" role="img" aria-label="Un dragón morado rugiendo">
+<defs><radialGradient id="piel" cx="50%" cy="35%" r="65%"><stop offset="0" stop-color="#5b2a86"/><stop offset="1" stop-color="#160726"/></radialGradient>
+<filter id="fuego"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<path d="M120 80 C90 40 60 30 40 5 C80 15 120 30 150 70 Z" fill="#efe6cf"/><path d="M280 80 C310 40 340 30 360 5 C320 15 280 30 250 70 Z" fill="#efe6cf"/>
+<path d="M200 28 l-14 22h28z M165 38 l-12 20h24z M235 38 l-12 20h24z" fill="#2a0f45"/>
+<ellipse cx="200" cy="165" rx="150" ry="125" fill="url(#piel)"/>
+<g filter="url(#fuego)" fill="#ffb300"><path d="M85 120 Q130 85 172 128 Q130 150 85 120 Z"/><path d="M315 120 Q270 85 228 128 Q270 150 315 120 Z"/></g>
+<ellipse cx="130" cy="122" rx="5" ry="16" fill="#000"/><ellipse cx="270" cy="122" rx="5" ry="16" fill="#000"/>
+<ellipse cx="182" cy="178" rx="7" ry="4" fill="#0b0313"/><ellipse cx="218" cy="178" rx="7" ry="4" fill="#0b0313"/>
+<path d="M95 200 Q200 320 305 200 Q200 240 95 200 Z" fill="#8b0d16"/>
+<g fill="#fff8e7"><path d="M128.0 212.8h18l-9 24z"/><path d="M159.5 218.2h18l-9 24z"/><path d="M191.0 220.0h18l-9 24z"/><path d="M222.5 218.2h18l-9 24z"/><path d="M254.0 212.8h18l-9 24z"/><path d="M144.8 247.8h16l-8 -20z"/><path d="M176.2 258.6h16l-8 -20z"/><path d="M207.8 258.6h16l-8 -20z"/><path d="M239.2 247.8h16l-8 -20z"/></g>
+</svg><b>¡GRRRAAAA!</b></div>
 <div id="susto"><div class="num">6 7</div><div class="manos"><span>🫴</span><span>🫴</span></div></div>
 <div id="ayuda">Mueve el ratón para apuntar · Clic, ESPACIO o tocar la pantalla para disparar · ¡No revientes los globos 💀 ni ⚡!</div>
 <div id="fin"><div id="finTitulo"></div><div id="finPuntos"></div><div>Toca o haz clic para jugar otra vez</div></div>
@@ -196,6 +213,7 @@ let puntos = 0;
 let pausado = false; // pausa que pone el jugador
 let pausa = 0; // segundos que el juego se queda parado (susto del 67, nivel nuevo o globo flash)
 let susto67 = false; // el susto sale solo una vez por partida
+let sustoDragon = false; // el del dragón, a los 100 puntos, también una vez
 let mundo = 1; // nivel del juego: sube cada PUNTOS_NIVEL puntos
 let combo = 0; // solo se pierde cuando fallan todas las balas de un disparo (o al reventar una bomba)
 let nivel = 0; // nivel del arma: sube cada 500 puntos
@@ -244,6 +262,7 @@ function globoReventado(valor) {
   puntos += combo * multiplicador() * valor; // el combo x2 da 2 puntos, el x3 da 3... y cada 10 de combo, el doble
   actualizarMarcador();
   if (!susto67 && puntos >= 67) susto();
+  if (!sustoDragon && puntos >= 100) dragon();
   const nuevoMundo = Math.floor(puntos / PUNTOS_NIVEL) + 1;
   if (nuevoMundo > mundo) subirNivel(nuevoMundo);
   if (combo >= 2) mostrarAviso('combo', '¡COMBO x' + combo + '!');
@@ -270,6 +289,27 @@ function subirNivel(n) {
   $('nivelNuevo').classList.add('ver');
   pausa = 2;
   bang(0.3, 6000);
+}
+
+function dragon() { // un dragón inventado para el juego que ruge de sorpresa
+  sustoDragon = true;
+  pausa = 2.5;
+  $('dragon').classList.add('ver');
+  bang(1.5, 500);
+  audio ??= new AudioContext();
+  const ahora = audio.currentTime;
+  const voz = audio.createOscillator(), vibrato = audio.createOscillator(), fuerza = audio.createGain(), volumen = audio.createGain();
+  voz.type = 'sawtooth';
+  voz.frequency.setValueAtTime(180, ahora);
+  voz.frequency.exponentialRampToValueAtTime(60, ahora + 2);
+  vibrato.frequency.value = 30; // hace el rugido áspero
+  fuerza.gain.value = 40;
+  vibrato.connect(fuerza).connect(voz.frequency);
+  volumen.gain.setValueAtTime(0.4, ahora);
+  volumen.gain.exponentialRampToValueAtTime(0.001, ahora + 2.3);
+  voz.connect(volumen).connect(audio.destination);
+  voz.start(); vibrato.start();
+  voz.stop(ahora + 2.3); vibrato.stop(ahora + 2.3);
 }
 
 function susto() { // el meme del 6 7, de sorpresa
@@ -461,7 +501,7 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(reloj.getDelta(), 0.05);
   if (pausado) { renderer.render(scene, camera); return; } // en pausa todo se queda quieto
   if (pausa > 0) { // durante el susto todo se queda quieto
-    if ((pausa -= dt) <= 0) { $('susto').classList.remove('ver'); $('nivelNuevo').classList.remove('ver'); }
+    if ((pausa -= dt) <= 0) for (const id of ['susto', 'nivelNuevo', 'dragon']) $(id).classList.remove('ver');
     renderer.render(scene, camera);
     return;
   }
